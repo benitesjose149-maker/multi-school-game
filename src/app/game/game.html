@@ -1,0 +1,459 @@
+<div class="game-container" [style.background]="'linear-gradient(135deg, ' + currentColor() + ' 0%, ' + colors[(score() + 1) % colors.length] + ' 100%)'">
+  
+  <!-- Pantalla de bienvenida con input de nombre -->
+  @if (showNameInput()) {
+    <div class="welcome-screen">
+      <div class="welcome-content">
+        <div class="title-container">
+          <h1 class="game-title">🎮 Aprende Jugando 🎮</h1>
+          <p class="subtitle">¡Diviértete mientras aprendes!</p>
+        </div>
+        
+        <div class="name-input-container">
+          <label for="player-name" class="name-label">👤 ¿Cuál es tu nombre?</label>
+          <input 
+            type="text" 
+            id="player-name"
+            class="name-input" 
+            [(ngModel)]="nameInput"
+            placeholder="Escribe tu nombre aquí..."
+            maxlength="20"
+            (keyup.enter)="playGame()"
+            autofocus>
+        </div>
+        
+        <button 
+          class="play-button" 
+          (click)="playGame()"
+          [disabled]="!nameInput.trim()">
+          <span>▶️ JUGAR</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Pantalla de selección de modo -->
+  @if (showModeSelection()) {
+    <div class="modes-screen">
+      <div class="modes-content">
+        <div class="modes-header">
+          <h2 class="modes-title">¡Hola, {{ playerName() }}! 👋</h2>
+          <p class="modes-subtitle">Elige tu modo de juego:</p>
+        </div>
+        
+        <div class="modes-grid">
+          <button class="mode-card recompensas-card" (click)="selectMode('recompensas')">
+            <div class="mode-icon">🏆</div>
+            <div class="mode-name">Recompensas</div>
+            <div class="mode-description">Gana puntos y compite</div>
+            @if (gameMode() === 'recompensas' && rewardTimer()) {
+              <div class="reward-timer-display">
+                <span class="timer-label">Próximo intento en:</span>
+                <span class="timer-value">{{ rewardTimer() }}</span>
+              </div>
+            }
+            @if (gameMode() === 'recompensas' && rewardAttempts() > 0) {
+              <div class="reward-attempts">
+                <span>Intentos: {{ rewardAttempts() }}/3</span>
+              </div>
+            }
+          </button>
+          
+          <button class="mode-card practicas-card" (click)="selectMode('practicas')">
+            <div class="mode-icon">📚</div>
+            <div class="mode-name">Prácticas</div>
+            <div class="mode-description">Practica sin límites</div>
+          </button>
+        </div>
+        
+        <button class="back-to-name-button" (click)="backToStart()">
+          <span>← Volver</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de Recompensas -->
+  @if (showRewardsModal()) {
+    <div class="modal-overlay" (click)="closeRewardsModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <button class="modal-close" (click)="closeRewardsModal()">×</button>
+        <h2 class="modal-title">🏆 Modo Recompensas</h2>
+        <div class="modal-description">
+          <p>En esta sección de Recompensa podrás reclamar premios al completar puntos:</p>
+        </div>
+        <div class="modal-rules">
+          <div class="rule-item">
+            <span class="rule-icon">✅</span>
+            <span class="rule-text">Por cada victoria ganar <strong>+10 Puntos</strong></span>
+          </div>
+          <div class="rule-item">
+            <span class="rule-icon">❌</span>
+            <span class="rule-text">Por cada derrota pierde <strong>-10 Puntos</strong></span>
+          </div>
+          <div class="rule-item highlight">
+            <span class="rule-icon">🎁</span>
+            <span class="rule-text">Para poder reclamar un premio debes ganar un total de <strong>100 puntos, 200, 500 y 1000</strong></span>
+          </div>
+          <div class="rule-item highlight">
+            <span class="rule-icon">⭐</span>
+            <span class="rule-text">Mientras más puntos mayor el premio</span>
+          </div>
+          <div class="rule-item warning">
+            <span class="rule-icon">⚠️</span>
+            <span class="rule-text">Al perder los 3 intentos los puntos <strong>NO se guardan</strong></span>
+          </div>
+          <div class="rule-item info">
+            <span class="rule-icon">💾</span>
+            <span class="rule-text">Podrás guardar el progreso de tu participación y seguir jugando después con los puntos que tienes o se guardó, pero ese método <strong>NO aplica si pierdes los 3 intentos</strong></span>
+          </div>
+        </div>
+        <div class="modal-stats">
+          <div class="stat-box">
+            <span class="stat-label">Puntos Actuales:</span>
+            <span class="stat-value">{{ rewardScore() }}</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Intentos Restantes:</span>
+            <span class="stat-value">{{ rewardAttempts() }}/3</span>
+          </div>
+        </div>
+        <div class="modal-premios">
+          <div class="premio-item" [class.achieved]="rewardScore() >= 100">
+            <span class="premio-icon">🥉</span>
+            <span class="premio-text">100 puntos</span>
+          </div>
+          <div class="premio-item" [class.achieved]="rewardScore() >= 200">
+            <span class="premio-icon">🥈</span>
+            <span class="premio-text">200 puntos</span>
+          </div>
+          <div class="premio-item" [class.achieved]="rewardScore() >= 500">
+            <span class="premio-icon">🥇</span>
+            <span class="premio-text">500 puntos</span>
+          </div>
+          <div class="premio-item" [class.achieved]="rewardScore() >= 1000">
+            <span class="premio-icon">👑</span>
+            <span class="premio-text">1000 puntos</span>
+          </div>
+        </div>
+        <div class="modal-buttons">
+          <button class="modal-button" (click)="closeRewardsModal()">
+            <span>¡Entendido! 🚀</span>
+          </button>
+          <button class="modal-button-secondary" (click)="closeRewardsModal()">
+            <span>No mostrar de nuevo</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Pantalla de selección de secciones -->
+  @if (showSectionSelection()) {
+    <div class="sections-screen">
+      <div class="sections-content">
+        <div class="sections-header">
+          <h2 class="sections-title">¡Hola, {{ playerName() }}! 👋</h2>
+          <p class="sections-subtitle">Elige la sección que quieres aprender:</p>
+          @if (gameMode() === 'recompensas') {
+            <div class="rewards-info-bar">
+              <div class="rewards-info-item">
+                <span class="rewards-label">🏆 Puntos:</span>
+                <span class="rewards-value">{{ rewardScore() }}</span>
+              </div>
+              <div class="rewards-info-item">
+                <span class="rewards-label">🎯 Intentos:</span>
+                <span class="rewards-value">{{ rewardAttempts() }}/3</span>
+              </div>
+              @if (rewardTimer() && rewardAttempts() <= 0) {
+                <div class="rewards-info-item timer-item">
+                  <span class="rewards-label">⏰ Próximo intento:</span>
+                  <span class="rewards-value timer">{{ rewardTimer() }}</span>
+                </div>
+              }
+              <button class="show-modal-button" (click)="showRewardsModalAgain()" title="Ver reglas de recompensas">
+                ℹ️ Ver Reglas
+              </button>
+            </div>
+          }
+        </div>
+        
+        <div class="sections-grid">
+          @for (section of sections; track section.id) {
+            <button 
+              class="section-card"
+              [class.available]="section.available"
+              [class.coming-soon]="!section.available"
+              [style.background]="section.available ? 'linear-gradient(135deg, ' + section.color + ' 0%, ' + section.color + 'dd 100%)' : 'linear-gradient(135deg, #ccc 0%, #999 100%)'"
+              (click)="selectSection(section.id)">
+              <div class="section-icon">{{ section.icon }}</div>
+              <div class="section-name">{{ section.name }}</div>
+              @if (!section.available) {
+                <div class="coming-soon-badge">Próximamente</div>
+              }
+            </button>
+          }
+        </div>
+        
+        <div class="sections-buttons">
+          <button class="back-to-modes-button" (click)="backToModes()">
+            <span>← Cambiar Modo</span>
+          </button>
+          <button class="back-to-name-button" (click)="backToStart()">
+            <span>🏠 Inicio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Pantalla de juego -->
+  @if (gameStarted() && !gameOver()) {
+    <div class="game-screen">
+      <!-- Botón de Premios en esquina superior derecha -->
+      @if (gameMode() === 'recompensas') {
+        <button class="premios-button" (click)="openPremiosModal()" title="Ver Premios">
+          <div class="premios-menu-lines">
+            <span class="menu-line"></span>
+            <span class="menu-line"></span>
+            <span class="menu-line"></span>
+          </div>
+          <span class="premios-text">Ver Premios</span>
+        </button>
+      }
+      
+      <!-- Barra superior con información -->
+      <div class="info-bar">
+        <div class="info-item player-name">
+          <span class="info-label">👤 Jugador:</span>
+          <span class="info-value name-value">{{ playerName() }}</span>
+        </div>
+        <div class="info-item section-name">
+          <span class="info-label">📚 Sección:</span>
+          <span class="info-value">{{ selectedSectionName() }}</span>
+        </div>
+        @if (gameMode() === 'recompensas') {
+          <div class="info-item reward-points">
+            <span class="info-label">🏆 Puntos Totales:</span>
+            <span class="info-value">{{ rewardScore() }}</span>
+          </div>
+          <div class="info-item reward-attempts-info">
+            <span class="info-label">🎯 Intentos:</span>
+            <span class="info-value">{{ rewardAttempts() }}/3</span>
+          </div>
+        }
+        <div class="info-item">
+          <span class="info-label">⭐ Puntos:</span>
+          <span class="info-value">{{ score() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">📊 Nivel:</span>
+          <span class="info-value">{{ level() }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">❤️ Vidas:</span>
+          <span class="info-value">@for (life of [].constructor(lives()); track $index) {
+            <span class="heart">❤️</span>
+          }</span>
+        </div>
+        <div class="info-item exit-button">
+          @if (gameMode() === 'recompensas') {
+            <button class="save-exit-button" (click)="saveProgressAndExit()" title="Guardar progreso y salir">
+              💾 Guardar y Salir
+            </button>
+          } @else {
+            <button class="exit-button-style" (click)="exitGame()" title="Salir sin guardar">
+              🚪 Salir
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Pregunta -->
+      @if (currentQuestion(); as question) {
+        <div class="question-container">
+          <!-- Pregunta de Matemáticas -->
+          @if (question.type === 'math') {
+            <div class="question-box">
+              <div class="numbers">
+                <span class="number">{{ question.num1 }}</span>
+                <span class="operator">{{ question.operator }}</span>
+                <span class="number">{{ question.num2 }}</span>
+                <span class="equals">=</span>
+                <span class="question-mark">?</span>
+              </div>
+            </div>
+          }
+
+          <!-- Pregunta de Comunicación -->
+          @if (question.type === 'communication') {
+            <div class="communication-question-box">
+              <p class="communication-question-text">{{ question.question }}</p>
+              
+              @if (question.questionType === 'order' && question.words) {
+                <div class="words-display">
+                  @for (word of question.words; track word) {
+                    <span class="word-chip">{{ word }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Opciones de respuesta -->
+          <div class="options-container" [class.communication-options]="question.type === 'communication'">
+            @for (option of question.options; track option) {
+              <button 
+                class="option-button"
+                [class.correct]="selectedAnswer() === option && isCorrect() === true"
+                [class.incorrect]="selectedAnswer() === option && isCorrect() === false"
+                [class.disabled]="selectedAnswer() !== null"
+                (click)="selectAnswer(option)">
+                {{ option }}
+              </button>
+            }
+          </div>
+
+          <!-- Mensaje de celebración -->
+          @if (showCelebration()) {
+            <div class="celebration">
+              <div class="celebration-text">{{ celebrationMessage() }}</div>
+              <div class="confetti">🎉✨⭐🎊🌟</div>
+            </div>
+          }
+
+          <!-- Mensaje de error -->
+          @if (selectedAnswer() !== null && !isCorrect()) {
+            <div class="error-message">
+              <span>❌ Inténtalo de nuevo</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Modal de Premios -->
+  @if (showPremiosModal()) {
+    <div class="modal-overlay" (click)="closePremiosModal()">
+      <div class="modal-content premios-modal" (click)="$event.stopPropagation()">
+        <button class="modal-close" (click)="closePremiosModal()">×</button>
+        <h2 class="modal-title">🏆 Premios Disponibles</h2>
+        <div class="premios-content">
+          <p class="premios-description">Tus puntos actuales: <strong>{{ rewardScore() }}</strong> puntos</p>
+          
+          <!-- Premios de 100 puntos -->
+          <div class="premios-category">
+            <h3 class="premios-category-title">🎁 Premios de 100 Puntos</h3>
+            <div class="premios-grid">
+              @for (premio of getPremiosByPuntos(100); track premio.id) {
+                <div class="premio-card" [class.disabled]="!isPremioAvailable(premio)">
+                  <div class="premio-icon">{{ premio.icono }}</div>
+                  <div class="premio-info">
+                    <h4 class="premio-nombre">{{ premio.nombre }}</h4>
+                    <p class="premio-descripcion">{{ premio.descripcion }}</p>
+                    <div class="premio-puntos">{{ premio.puntos }} puntos</div>
+                  </div>
+                  @if (isPremioAvailable(premio)) {
+                    <div class="premio-badge available">✓ Disponible</div>
+                    <button class="premio-reclamar-btn" (click)="reclamarPremio(premio)">🎁 Reclamar</button>
+                  } @else {
+                    <div class="premio-badge locked">🔒 Bloqueado</div>
+                    <button class="premio-reclamar-btn" disabled>Reclamar</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Premios de 200 puntos -->
+          <div class="premios-category">
+            <h3 class="premios-category-title">🎂 Premios de 200 Puntos</h3>
+            <div class="premios-grid">
+              @for (premio of getPremiosByPuntos(200); track premio.id) {
+                <div class="premio-card" [class.disabled]="!isPremioAvailable(premio)">
+                  <div class="premio-icon">{{ premio.icono }}</div>
+                  <div class="premio-info">
+                    <h4 class="premio-nombre">{{ premio.nombre }}</h4>
+                    <p class="premio-descripcion">{{ premio.descripcion }}</p>
+                    <div class="premio-puntos">{{ premio.puntos }} puntos</div>
+                  </div>
+                  @if (isPremioAvailable(premio)) {
+                    <div class="premio-badge available">✓ Disponible</div>
+                    <button class="premio-reclamar-btn" (click)="reclamarPremio(premio)">🎁 Reclamar</button>
+                  } @else {
+                    <div class="premio-badge locked">🔒 Bloqueado</div>
+                    <button class="premio-reclamar-btn" disabled>Reclamar</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Premios de 500 puntos -->
+          <div class="premios-category">
+            <h3 class="premios-category-title">🚗 Premios de 500 Puntos</h3>
+            <div class="premios-grid">
+              @for (premio of getPremiosByPuntos(500); track premio.id) {
+                <div class="premio-card" [class.disabled]="!isPremioAvailable(premio)">
+                  <div class="premio-icon">{{ premio.icono }}</div>
+                  <div class="premio-info">
+                    <h4 class="premio-nombre">{{ premio.nombre }}</h4>
+                    <p class="premio-descripcion">{{ premio.descripcion }}</p>
+                    <div class="premio-puntos">{{ premio.puntos }} puntos</div>
+                  </div>
+                  @if (isPremioAvailable(premio)) {
+                    <div class="premio-badge available">✓ Disponible</div>
+                    <button class="premio-reclamar-btn" (click)="reclamarPremio(premio)">🎁 Reclamar</button>
+                  } @else {
+                    <div class="premio-badge locked">🔒 Bloqueado</div>
+                    <button class="premio-reclamar-btn" disabled>Reclamar</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+        <button class="modal-button" (click)="closePremiosModal()">
+          <span>Cerrar</span>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Pantalla de Game Over -->
+  @if (gameOver()) {
+    <div class="game-over-screen">
+      <div class="game-over-content">
+        <h1 class="game-over-title">🎮 ¡Juego Terminado! 🎮</h1>
+        <p class="player-greeting">¡Buen trabajo, {{ playerName() }}! 👏</p>
+        <div class="final-stats">
+          <div class="stat-item">
+            <span class="stat-label">Puntos Finales:</span>
+            <span class="stat-value">{{ score() }}</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Nivel Alcanzado:</span>
+            <span class="stat-value">{{ level() }}</span>
+          </div>
+        </div>
+        <div class="game-over-buttons">
+          <button class="restart-button" (click)="restartGame()">
+            <span>🔄 Jugar de Nuevo</span>
+          </button>
+          @if (gameMode() === 'recompensas' && rewardAttempts() > 0) {
+            <button class="save-button" (click)="saveProgressAndExit()">
+              <span>💾 Guardar Progreso</span>
+            </button>
+          }
+          <button class="back-button" (click)="backToSections()">
+            <span>📚 Cambiar Sección</span>
+          </button>
+          <button class="back-button" (click)="backToStart()">
+            <span>🏠 Volver al Inicio</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
